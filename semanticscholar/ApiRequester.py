@@ -25,7 +25,6 @@ class ApiRequester:
                if the server has not issued a response for timeout seconds.
         :param bool retry: enable retry mode.
         '''
-        self.
         self.timeout = timeout
         self.retry = retry
 
