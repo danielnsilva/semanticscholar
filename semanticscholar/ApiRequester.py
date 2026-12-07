@@ -19,7 +19,7 @@ logger = logging.getLogger('semanticscholar')
 
 class ApiRequester:
 
-    def __init__(self, timeout, retry: bool = True, rate_limit=1) -> None:
+    def __init__(self, timeout, retry: bool = True) -> None:
         '''
         :param float timeout: an exception is raised 
                if the server has not issued a response for timeout seconds.
