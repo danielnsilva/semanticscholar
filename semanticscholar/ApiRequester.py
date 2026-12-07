@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import warnings
+from ratelimit import limits
 from typing import List, Union
 
 import httpx
@@ -18,12 +19,13 @@ logger = logging.getLogger('semanticscholar')
 
 class ApiRequester:
 
-    def __init__(self, timeout, retry: bool = True) -> None:
+    def __init__(self, timeout, retry: bool = True, rate_limit=1) -> None:
         '''
         :param float timeout: an exception is raised 
                if the server has not issued a response for timeout seconds.
         :param bool retry: enable retry mode.
         '''
+        self.
         self.timeout = timeout
         self.retry = retry
 
@@ -72,6 +74,7 @@ class ApiRequester:
         curl_cmd += f'?{parameters}' if parameters else ''
         return curl_cmd
 
+    @limits(calls=1, period=1)
     async def get_data_async(
         self,
         url: str,
