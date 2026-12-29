@@ -696,6 +696,22 @@ class SemanticScholarTest(unittest.TestCase):
         self.assertEqual(actual_output, expected_output)
 
     @mock.patch('httpx.AsyncClient.request')
+    def test_api_key_sent_by_paginated_methods(self, mock_request):
+        mock_request.return_value = httpx.Response(
+            status_code=200, json={'offset': 0, 'data': []})
+        sch = SemanticScholar(api_key='F@k3K3y')
+        methods = [
+            sch.get_paper_authors,
+            sch.get_paper_citations,
+            sch.get_paper_references,
+            sch.get_author_papers]
+        for method in methods:
+            with self.subTest(method=method.__name__):
+                method('some-id')
+                headers = mock_request.call_args.kwargs['headers']
+                self.assertEqual(headers, {'x-api-key': 'F@k3K3y'})
+
+    @mock.patch('httpx.AsyncClient.request')
     def test_exception_internal_server_error(self, mock_request):
         mock_response = httpx.Response(
             status_code=500, json={'message': 'message'})
