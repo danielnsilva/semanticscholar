@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- Fixed API key not being sent by `get_paper_authors`, `get_paper_citations`,
+  `get_paper_references` and `get_author_papers` by
+  [@yatharthsing](https://github.com/yatharthsing) in
+  [#123](https://github.com/danielnsilva/semanticscholar/pull/123)
+
 ## [0.12.0] - 2026-03-29
 
 ### New Features
