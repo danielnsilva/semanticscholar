@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Enhancements
 
 - Added support for Python 3.15.
+  ([17d490b](https://github.com/danielnsilva/semanticscholar/commit/17d490b))
 
 ### Bug Fixes
 
