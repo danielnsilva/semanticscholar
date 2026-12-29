@@ -523,13 +523,13 @@ In both cases, the output will include detailed information about HTTP requests,
 .. code-block::
 
     DEBUG:semanticscholar:HTTP Request: POST https://api.semanticscholar.org/graph/v1/paper/batch?fields=title,year
-    DEBUG:semanticscholar:Headers: {'x-api-key': 'F@k3K3y'}
+    DEBUG:semanticscholar:Headers: {'x-api-key': '***'}
     DEBUG:semanticscholar:Payload: {'ids': ['CorpusId:470667', '10.2139/ssrn.2250500', '0f40b1f08821e22e859c6050916cec3667778613']}
-    DEBUG:semanticscholar:cURL command: curl -X POST -H 'x-api-key: F@k3K3y' -d '{"ids": ["CorpusId:470667", "10.2139/ssrn.2250500", "0f40b1f08821e22e859c6050916cec3667778613"]}' https://api.semanticscholar.org/graph/v1/paper/batch?fields=title,year
+    DEBUG:semanticscholar:cURL command: curl -X POST -H 'x-api-key: ***' -d '{"ids": ["CorpusId:470667", "10.2139/ssrn.2250500", "0f40b1f08821e22e859c6050916cec3667778613"]}' https://api.semanticscholar.org/graph/v1/paper/batch?fields=title,year
 
 .. warning::
 
-    Be cautious when enabling debug logging and sharing the output, as it may contain sensitive information like API keys.
+    The API key is replaced with ``***``, but be cautious when sharing the output, as it still contains your queries and payloads.
 
 Debugging with the ``curl`` command
 -----------------------------------
@@ -539,6 +539,8 @@ The ``semanticscholar`` library provides a ``curl`` command in its debug output.
 For example::
 
    curl -X POST -H 'x-api-key: F@k3K3y' -d '{"ids": ["CorpusId:470667", "10.2139/ssrn.2250500", "0f40b1f08821e22e859c6050916cec3667778613"]}' https://api.semanticscholar.org/graph/v1/paper/batch?fields=title,year
+
+When copying the command from the log, replace ``***`` with your API key.
 
 You can also use any HTTP client of your choice (e.g., Postman) to replicate the request and validate the behavior.
 

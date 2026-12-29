@@ -55,6 +55,13 @@ class ApiRequester:
         '''
         self._retry = retry
 
+    @staticmethod
+    def _redact_headers(headers: dict) -> dict:
+        '''Hide the API key, so it can be safely logged.'''
+        return {
+            key: '***' if key.lower() == 'x-api-key' else value
+            for key, value in (headers or {}).items()}
+
     def _curl_cmd(
                 self,
                 url: str,
@@ -114,9 +121,10 @@ class ApiRequester:
 
         full_url = f'{url}?{parameters}' if parameters else url
         logger.debug(f'HTTP Request: {method} {full_url}')
-        logger.debug(f'Headers: {headers}')
+        log_headers = self._redact_headers(headers)
+        logger.debug(f'Headers: {log_headers}')
         logger.debug(f'Payload: {payload}')
-        logger.debug(f'cURL command: {self._curl_cmd(url, parameters, method, headers, payload)}')
+        logger.debug(f'cURL command: {self._curl_cmd(url, parameters, method, log_headers, payload)}')
 
         async with httpx.AsyncClient() as client:
             r = await client.request(

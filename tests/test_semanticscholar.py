@@ -698,6 +698,21 @@ class SemanticScholarTest(unittest.TestCase):
         self.assertEqual(actual_output, expected_output)
 
     @mock.patch('httpx.AsyncClient.request')
+    def test_api_key_not_logged(self, mock_request):
+        mock_request.return_value = httpx.Response(
+            status_code=200, json={'offset': 0, 'data': []})
+        sch = SemanticScholar(api_key='F@k3K3y')
+        with self.assertLogs(level='DEBUG') as log:
+            sch.get_paper_authors('some-id')
+        output = '\n'.join(log.output)
+        self.assertIn("Headers: {'x-api-key': '***'}", output)
+        self.assertIn("-H 'x-api-key: ***'", output)
+        self.assertNotIn('F@k3K3y', output)
+        self.assertEqual(
+            mock_request.call_args.kwargs['headers'],
+            {'x-api-key': 'F@k3K3y'})
+
+    @mock.patch('httpx.AsyncClient.request')
     def test_api_key_sent_by_all_methods(self, mock_request):
         '''
         Discovers every public method, so new ones are covered automatically.
