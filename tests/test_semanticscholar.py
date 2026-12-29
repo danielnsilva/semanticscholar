@@ -1,3 +1,5 @@
+import asyncio
+import inspect
 import json
 import unittest
 from datetime import datetime
@@ -696,20 +698,38 @@ class SemanticScholarTest(unittest.TestCase):
         self.assertEqual(actual_output, expected_output)
 
     @mock.patch('httpx.AsyncClient.request')
-    def test_api_key_sent_by_paginated_methods(self, mock_request):
+    def test_api_key_sent_by_all_methods(self, mock_request):
+        '''
+        Discovers every public method, so new ones are covered automatically.
+        '''
         mock_request.return_value = httpx.Response(
             status_code=200, json={'offset': 0, 'data': []})
-        sch = SemanticScholar(api_key='F@k3K3y')
-        methods = [
-            sch.get_paper_authors,
-            sch.get_paper_citations,
-            sch.get_paper_references,
-            sch.get_author_papers]
-        for method in methods:
-            with self.subTest(method=method.__name__):
-                method('some-id')
-                headers = mock_request.call_args.kwargs['headers']
-                self.assertEqual(headers, {'x-api-key': 'F@k3K3y'})
+        for client_class in (SemanticScholar, AsyncSemanticScholar):
+            sch = client_class(api_key='F@k3K3y')
+            for name, method in inspect.getmembers(sch, inspect.ismethod):
+                if name.startswith('_'):
+                    continue
+                with self.subTest(client=client_class.__name__, method=name):
+                    mock_request.reset_mock()
+                    error = None
+                    try:
+                        result = method(*self._fake_required_args(method))
+                        if inspect.isawaitable(result):
+                            asyncio.run(result)
+                    except Exception as e:
+                        error = e
+                    self.assertTrue(
+                        mock_request.called, f'No request made: {error!r}')
+                    for call in mock_request.call_args_list:
+                        self.assertEqual(
+                            call.kwargs['headers'], {'x-api-key': 'F@k3K3y'})
+
+    @staticmethod
+    def _fake_required_args(method):
+        return [
+            ['some-id'] if 'List' in str(param.annotation) else 'some-id'
+            for param in inspect.signature(method).parameters.values()
+            if param.default is inspect.Parameter.empty]
 
     @mock.patch('httpx.AsyncClient.request')
     def test_exception_internal_server_error(self, mock_request):
