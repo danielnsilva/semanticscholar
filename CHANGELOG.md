@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Enhancements
+
+- Added support for Python 3.15.
+
 ### Bug Fixes
 
 - Fixed API key not being sent by `get_paper_authors`, `get_paper_citations`,
