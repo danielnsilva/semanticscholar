@@ -9,11 +9,17 @@ on:
     paths:
       - 'semanticscholar/**'
       - 'tests/**'
+      - 'requirements.txt'
+      - 'test-requirements.txt'
   pull_request:
     branches: [ "master" ]
     paths:
       - 'semanticscholar/**'
       - 'tests/**'
+      - 'requirements.txt'
+      - 'test-requirements.txt'
+  schedule:
+    - cron: '0 6 1 * *'
 
 jobs:
 
