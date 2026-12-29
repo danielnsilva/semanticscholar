@@ -17,7 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `get_paper_references` and `get_author_papers` by
   [@yatharthsing](https://github.com/yatharthsing) in
   [#123](https://github.com/danielnsilva/semanticscholar/pull/123)
-- Fixed API key being written in clear text to debug logs.
+
+### Security
+
+- API key is now replaced with `***` in debug logs, including the cURL command.
   ([e23d3a6](https://github.com/danielnsilva/semanticscholar/commit/e23d3a6))
 
 ## [0.12.0] - 2026-03-29
