@@ -2,6 +2,7 @@ import logging
 import re
 import warnings
 from typing import List, Literal, Tuple, Union
+from urllib.parse import quote_plus
 
 from semanticscholar.ApiRequester import ApiRequester
 from semanticscholar.Author import Author
@@ -472,6 +473,8 @@ class AsyncSemanticScholar:
         base_url = self.api_url + self.BASE_PATH_GRAPH
         url = f'{base_url}/paper/search'
         
+        if query:
+            query = quote_plus(query)
         if bulk:
             url += '/bulk'
             if sort:
@@ -695,7 +698,7 @@ class AsyncSemanticScholar:
                 self._requester,
                 Author,
                 url,
-                query,
+                quote_plus(query) if query else query,
                 fields,
                 limit,
                 self.auth_header,

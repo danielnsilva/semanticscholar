@@ -698,6 +698,25 @@ class SemanticScholarTest(unittest.TestCase):
         self.assertEqual(actual_output, expected_output)
 
     @mock.patch('httpx.AsyncClient.request')
+    def test_paginated_query_encoding(self, mock_request):
+        query = 'C++ & R&D %20'
+        for search in (self.sch.search_paper, self.sch.search_author):
+            with self.subTest(search=search.__name__):
+                mock_request.reset_mock()
+                mock_request.side_effect = [
+                    httpx.Response(200, json={'next': 1, 'data': []}),
+                    httpx.Response(200, json={'offset': 1, 'data': []})
+                ]
+                results = search(query, limit=1)
+                results.next_page()
+                self.assertEqual(mock_request.call_count, 2)
+                for offset, call in enumerate(mock_request.call_args_list):
+                    params = httpx.QueryParams(call.kwargs['params'])
+                    self.assertEqual(params['query'], query)
+                    self.assertEqual(params['offset'], str(offset))
+                    self.assertEqual(params['limit'], '1')
+
+    @mock.patch('httpx.AsyncClient.request')
     def test_api_key_not_logged(self, mock_request):
         mock_request.return_value = httpx.Response(
             status_code=200, json={'offset': 0, 'data': []})
