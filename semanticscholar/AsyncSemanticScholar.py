@@ -472,10 +472,11 @@ class AsyncSemanticScholar:
         base_url = self.api_url + self.BASE_PATH_GRAPH
         url = f'{base_url}/paper/search'
         
+        parameters = {'query': query} if query else {}
         if bulk:
             url += '/bulk'
             if sort:
-                query += f'&sort={sort}'
+                parameters['sort'] = sort
         elif sort:
             warnings.warn(
                 'The sort parameter is only used when bulk=True.')
@@ -486,21 +487,23 @@ class AsyncSemanticScholar:
                 raise ValueError(
                     'The match_title parameter is not allowed when bulk=True.')
 
-        query += f'&year={year}' if year else ''
+        if year:
+            parameters['year'] = year
 
         if publication_types:
             publication_types = ','.join(publication_types)
-            query += f'&publicationTypes={publication_types}'
+            parameters['publicationTypes'] = publication_types
 
-        query += '&openAccessPdf' if open_access_pdf else ''
+        if open_access_pdf:
+            parameters['openAccessPdf'] = ''
 
         if venue:
             venue = ','.join(venue)
-            query += f'&venue={venue}'
+            parameters['venue'] = venue
 
         if fields_of_study:
             fields_of_study = ','.join(fields_of_study)
-            query += f'&fieldsOfStudy={fields_of_study}'
+            parameters['fieldsOfStudy'] = fields_of_study
 
         if publication_date_or_year:
             single_date_regex = r'\d{4}(-\d{2}(-\d{2})?)?'
@@ -511,10 +514,10 @@ class AsyncSemanticScholar:
                     format <start_date>:<end_date>, where dates are in the \
                     format YYYY-MM-DD, YYYY-MM, or YYYY.')
             else:
-                query += f'&publicationDateOrYear={publication_date_or_year}'
+                parameters['publicationDateOrYear'] = publication_date_or_year
 
         if min_citation_count:
-            query += f'&minCitationCount={min_citation_count}'
+            parameters['minCitationCount'] = min_citation_count
         
         max_results = 10000000 if bulk else 1000
 
@@ -522,7 +525,7 @@ class AsyncSemanticScholar:
                 self._requester,
                 Paper,
                 url,
-                query,
+                parameters,
                 fields,
                 limit,
                 self.auth_header,
@@ -695,7 +698,7 @@ class AsyncSemanticScholar:
                 self._requester,
                 Author,
                 url,
-                query,
+                {'query': query} if query else {},
                 fields,
                 limit,
                 self.auth_header,
@@ -824,7 +827,7 @@ class AsyncSemanticScholar:
         base_url = self.api_url + self.BASE_PATH_GRAPH
         url = f"{base_url}/paper/autocomplete"
 
-        parameters = f"query={query}"
+        parameters = {'query': query}
 
         data = await self._requester.get_data_async(
             url, parameters, self.auth_header)
@@ -888,34 +891,33 @@ class AsyncSemanticScholar:
         base_url = self.api_url + self.BASE_PATH_GRAPH
         url = f'{base_url}/snippet/search'
 
-        parameters = f'query={query}'
+        parameters = {'query': query}
 
         if paper_ids:
-            parameters += f'&paperIds={",".join(paper_ids)}'
+            parameters['paperIds'] = ','.join(paper_ids)
 
         if authors:
-            parameters += f'&authors={",".join(authors)}'
+            parameters['authors'] = ','.join(authors)
 
         if min_citation_count:
-            parameters += f'&minCitationCount={min_citation_count}'
+            parameters['minCitationCount'] = min_citation_count
 
         if year:
-            parameters += f'&year={year}'
+            parameters['year'] = year
 
         if venue:
-            parameters += f'&venue={",".join(venue)}'
+            parameters['venue'] = ','.join(venue)
 
         if fields_of_study:
-            parameters += f'&fieldsOfStudy={",".join(fields_of_study)}'
+            parameters['fieldsOfStudy'] = ','.join(fields_of_study)
 
         if fields:
-            parameters += f'&fields={",".join(fields)}'
+            parameters['fields'] = ','.join(fields)
 
         if publication_date_or_year:
-            parameters += \
-                f'&publicationDateOrYear={publication_date_or_year}'
+            parameters['publicationDateOrYear'] = publication_date_or_year
 
-        parameters += f'&limit={limit}'
+        parameters['limit'] = limit
 
         data = await self._requester.get_data_async(
             url, parameters, self.auth_header)

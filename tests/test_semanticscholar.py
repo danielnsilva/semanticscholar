@@ -698,6 +698,70 @@ class SemanticScholarTest(unittest.TestCase):
         self.assertEqual(actual_output, expected_output)
 
     @mock.patch('httpx.AsyncClient.request')
+    def test_paginated_query_encoding(self, mock_request):
+        query = 'C++ & R&D %20'
+        for search in (self.sch.search_paper, self.sch.search_author):
+            with self.subTest(search=search.__name__):
+                mock_request.reset_mock()
+                mock_request.side_effect = [
+                    httpx.Response(200, json={'next': 1, 'data': []}),
+                    httpx.Response(200, json={'offset': 1, 'data': []})
+                ]
+                results = search(query, limit=1)
+                results.next_page()
+                self.assertEqual(mock_request.call_count, 2)
+                for offset, call in enumerate(mock_request.call_args_list):
+                    params = httpx.QueryParams(call.kwargs['params'])
+                    self.assertEqual(params['query'], query)
+                    self.assertEqual(params['offset'], str(offset))
+                    self.assertEqual(params['limit'], '1')
+
+    @mock.patch('httpx.AsyncClient.request')
+    def test_search_parameters_are_structured(self, mock_request):
+        query = 'C++ & R&D %20 café 中文'
+        token = '+/=&&%20'
+        mock_request.side_effect = [
+            httpx.Response(200, json={'token': token, 'data': []}),
+            httpx.Response(200, json={'data': []}),
+            httpx.Response(200, json={'data': []}),
+            httpx.Response(200, json={'matches': []}),
+        ]
+        results = self.sch.search_paper(
+            query, bulk=True, sort='citationCount:desc', limit=1,
+            open_access_pdf=True, venue=['R&D', 'C++'], fields=['title'])
+        results.next_page()
+        self.sch.search_snippet(
+            query, authors=['R&D'], venue=['C++'], limit=1)
+        self.sch.get_autocomplete(query)
+
+        expected = [
+            dict(query=query, sort='citationCount:desc', openAccessPdf='',
+                 venue='R&D,C++', fields='title', offset='0', limit='1'),
+            dict(query=query, sort='citationCount:desc', openAccessPdf='',
+                 venue='R&D,C++', token=token, fields='title',
+                 offset='1', limit='1'),
+            dict(query=query, authors='R&D', venue='C++', limit='1'),
+            dict(query=query),
+        ]
+        for call, expected_params in zip(mock_request.call_args_list, expected):
+            self.assertIsInstance(call.kwargs['params'], dict)
+            request = httpx.Request(
+                *call.args, params=call.kwargs['params'])
+            self.assertEqual(dict(request.url.params), expected_params)
+        self.assertEqual(mock_request.call_count, len(expected))
+
+    @mock.patch('httpx.AsyncClient.request')
+    def test_legacy_requester_parameters(self, mock_request):
+        from semanticscholar.ApiRequester import ApiRequester
+
+        mock_request.return_value = httpx.Response(200, json={})
+        asyncio.run(ApiRequester(timeout=1).get_data_async(
+            'https://example.com', '&query=C%2B%2B&openAccessPdf', {}))
+        self.assertEqual(
+            mock_request.call_args.kwargs['params'],
+            'query=C%2B%2B&openAccessPdf')
+
+    @mock.patch('httpx.AsyncClient.request')
     def test_api_key_not_logged(self, mock_request):
         mock_request.return_value = httpx.Response(
             status_code=200, json={'offset': 0, 'data': []})

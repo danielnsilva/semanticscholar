@@ -1,4 +1,5 @@
 from typing import Any, Union, List
+from urllib.parse import quote_plus
 
 from semanticscholar._utils import _run_async
 from semanticscholar.ApiRequester import ApiRequester
@@ -16,7 +17,7 @@ class PaginatedResults:
                 requester: ApiRequester,
                 data_type: Any,
                 url: str,
-                query: str = None,
+                query: Union[str, dict] = None,
                 fields: str = None,
                 limit: int = None,
                 headers: dict = None,
@@ -162,21 +163,24 @@ class PaginatedResults:
 
     def _build_params(self) -> None:
 
-        self._parameters = f'query={self._query}' if self._query else ''
-
-        if self._continuation_token:
-            self._parameters += f'&token={self._continuation_token}'
-
         fields = ','.join(self._fields)
-        self._parameters += f'&fields={fields}'
-
         offset = self._offset + self._limit
-        self._parameters += f'&offset={offset}'
-
-        total = offset + self._limit
-        if total == 10000:
+        if offset + self._limit == 10000:
             self._limit -= 1
-        self._parameters += f'&limit={self._limit}'
+
+        if isinstance(self._query, dict):
+            self._parameters = self._query.copy()
+            if self._continuation_token:
+                self._parameters['token'] = self._continuation_token
+            self._parameters.update(
+                fields=fields, offset=offset, limit=self._limit)
+            return
+
+        # Preserve callers supplying a preformatted query string.
+        self._parameters = f'query={self._query}' if self._query else ''
+        if self._continuation_token:
+            self._parameters += f'&token={quote_plus(self._continuation_token)}'
+        self._parameters += f'&fields={fields}&offset={offset}&limit={self._limit}'
 
     def _update_params(self, results: Union[dict, List[dict]]) -> list:
 
