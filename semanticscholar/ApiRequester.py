@@ -82,7 +82,7 @@ class ApiRequester:
     async def get_data_async(
         self,
         url: str,
-        parameters: str,
+        parameters: Union[str, dict],
         headers: dict,
         payload: dict = None
     ) -> Union[dict, List[dict]]:
@@ -90,7 +90,7 @@ class ApiRequester:
         Get data from Semantic Scholar API
 
         :param str url: absolute URL to API endpoint.
-        :param str parameters: the parameters to add in the URL.
+        :param parameters: query parameters (legacy string or dictionary).
         :param str headers: request headers.
         :param dict payload: data for POST requests.
         :returns: data or empty :class:`dict` if not found.
@@ -111,20 +111,23 @@ class ApiRequester:
     async def _get_data_async(
             self,
             url: str,
-            parameters: str,
+            parameters: Union[str, dict],
             headers: dict,
             payload: dict = None
     ) -> Union[dict, List[dict]]:
 
-        parameters=parameters.lstrip("&")
+        if isinstance(parameters, str):
+            parameters = parameters.lstrip("&")
+        log_parameters = str(httpx.QueryParams(parameters)) \
+            if isinstance(parameters, dict) else parameters
         method = 'POST' if payload else 'GET'
 
-        full_url = f'{url}?{parameters}' if parameters else url
+        full_url = f'{url}?{log_parameters}' if log_parameters else url
         logger.debug(f'HTTP Request: {method} {full_url}')
         log_headers = self._redact_headers(headers)
         logger.debug(f'Headers: {log_headers}')
         logger.debug(f'Payload: {payload}')
-        logger.debug(f'cURL command: {self._curl_cmd(url, parameters, method, log_headers, payload)}')
+        logger.debug(f'cURL command: {self._curl_cmd(url, log_parameters, method, log_headers, payload)}')
 
         async with httpx.AsyncClient() as client:
             r = await client.request(
@@ -158,7 +161,7 @@ class ApiRequester:
     def get_data(
                 self,
                 url: str,
-                parameters: str,
+                parameters: Union[str, dict],
                 headers: dict,
                 payload: dict = None
             ) -> Union[dict, List[dict]]:
